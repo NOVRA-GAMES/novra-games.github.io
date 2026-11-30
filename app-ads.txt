@@ -2,6 +2,9 @@
 # Google AdMob
 google.com, pub-8835474422242920, DIRECT, f08c47fec0942fa0
 
+# Liftoff Monetize (Vungle)
+vungle.com, 6b0d36182fe43182791c6e0f, DIRECT, c107d686becd2d77
+
 # Unity Ads (from the Unity dashboard > Settings > Organization > App-ads.txt)
 unity.com, 159940961, DIRECT, 96cabb5fbdde37a7
 pubmatic.com, 165874, RESELLER, 5d62403b186f2ace
