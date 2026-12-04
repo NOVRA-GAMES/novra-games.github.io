@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Squish It Admin</title>
+<style>
+  :root {
+    --bg: #1b1030; --card: #2a1a45; --card2: #352255; --line: #4a3270; --ink: #fbf3ff; --dim: #c6b2e6;
+    --pink: #ff6fb5; --purple: #a77bff; --green: #2fc46b; --red: #ff4d61; --yellow: #ffc81f; --blue: #2d9bff;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); min-height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: linear-gradient(90deg, #6b3fc4, #e0559f); position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; }
+  header .who { font-size: 12px; color: #ffd9f0; }
+  main { max-width: 980px; margin: 0 auto; padding: 16px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tabs button { flex: 1; min-width: 110px; }
+  button { background: var(--card2); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+  button:hover { filter: brightness(1.15); }
+  button:disabled { opacity: .5; cursor: default; }
+  button.on, button.primary { background: var(--pink); border-color: var(--pink); color: #fff; }
+  button.ok { background: var(--green); border-color: var(--green); color: #fff; }
+  button.bad { background: transparent; border-color: var(--red); color: var(--red); }
+  button.small { padding: 6px 10px; font-size: 13px; border-radius: 9px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 12px; font-size: 17px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  label { display: block; font-size: 12px; color: var(--dim); margin-bottom: 4px; }
+  input, select, textarea { width: 100%; background: #120a20; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: inherit; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .presets button { font-size: 13px; }
+  .muted { color: var(--dim); font-size: 13px; }
+  .codes { font: 600 16px/1.9 ui-monospace, Consolas, monospace; background: #120a20; border-radius: 10px; padding: 10px 12px; white-space: pre-wrap; word-break: break-all; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 600; font-size: 12px; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+  .t-unused { background: #1d4a2f; color: #7df0a8; } .t-used { background: #3a2a55; color: var(--dim); }
+  .t-expired, .t-cancelled { background: #4a1d27; color: #ff9aa6; } .t-pending { background: #4a3a10; color: var(--yellow); }
+  .t-approved { background: #1d4a2f; color: #7df0a8; } .t-rejected { background: #4a1d27; color: #ff9aa6; }
+  .post { border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 12px; background: var(--card2); }
+  .post a { color: #8cc8ff; word-break: break-all; }
+  .warn { color: var(--yellow); font-weight: 600; font-size: 13px; }
+  .center { text-align: center; padding: 40px 16px; }
+  .hidden { display: none !important; }
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #000c; color: #fff; padding: 10px 18px; border-radius: 99px; font-weight: 600; z-index: 20; }
+  .mono { font-family: ui-monospace, Consolas, monospace; }
+  @media (max-width: 640px) { .hide-sm { display: none; } th, td { padding: 8px 4px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Squish It! Â· Admin</h1>
+  <span class="who" id="who"></span>
+  <button class="small hidden" id="outBtn">Sign out</button>
+</header>
+
+<main>
+  <!-- sign in -->
+  <div id="signin" class="card center hidden">
+    <h2>Admin only</h2>
+    <p class="muted">Sign in with the Google account that owns the game.</p>
+    <button class="primary" id="inBtn">Sign in with Google</button>
+  </div>
+
+  <!-- not an admin yet -->
+  <div id="notAdmin" class="card hidden">
+    <h2>This account is not an admin yet</h2>
+    <p class="muted">One time only: Firebase console â†’ Firestore Database â†’ Start collection <b>admins</b> â†’ Document ID = the ID below â†’ any field (e.g. <span class="mono">name: "owner"</span>) â†’ Save. Then reload this page.</p>
+    <div class="codes" id="myUid"></div>
+    <p><button class="small" id="copyUid">Copy ID</button></p>
+  </div>
+
+  <div id="app" class="hidden">
+    <div class="tabs">
+      <button data-tab="make" class="on">Make codes</button>
+      <button data-tab="list">Codes</button>
+      <button data-tab="posts">Videos <span id="pendingCount"></span></button>
+    </div>
+
+    <!-- make codes -->
+    <section id="tab-make">
+      <div class="card">
+        <h2>New one-time codes</h2>
+        <div class="row presets" style="margin-bottom:12px">
+          <span class="muted">Quick:</span>
+          <button class="small" data-preset="0,0,0,0,0">Clear</button>
+          <button class="small" data-preset="500,1,1,1,1">Small gift</button>
+          <button class="small" data-preset="1500,3,2,2,2">Medium creator</button>
+          <button class="small" data-preset="5000,5,5,5,5">Big creator</button>
+          <button class="small" data-preset="0,3,3,3,3">Tools only</button>
+        </div>
+        <div class="grid">
+          <div><label>Coins</label><input type="number" id="coins" min="0" value="500"></div>
+          <div><label>Undo</label><input type="number" id="undo" min="0" value="1"></div>
+          <div><label>Stirrer</label><input type="number" id="stirrer" min="0" value="1"></div>
+          <div><label>Grabby Hand</label><input type="number" id="hand" min="0" value="1"></div>
+          <div><label>Slime</label><input type="number" id="slime" min="0" value="1"></div>
+        </div>
+        <div class="grid" style="margin-top:10px">
+          <div><label>How many codes</label><input type="number" id="count" min="1" max="200" value="1"></div>
+          <div><label>Expires after (days)</label><input type="number" id="days" min="1" max="365" value="30"></div>
+        </div>
+        <div style="margin-top:10px"><label>Note (who gets it, e.g. TikTok @ali_gaming)</label><input id="note" maxlength="120" placeholder="TikTok @name"></div>
+        <div class="row" style="margin-top:14px">
+          <button class="primary" id="makeBtn">Generate</button>
+          <span class="muted" id="makeInfo"></span>
+        </div>
+      </div>
+      <div class="card hidden" id="madeCard">
+        <h2>Your new codes</h2>
+        <p class="muted" id="madeWhat"></p>
+        <div class="codes" id="madeCodes"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="small" id="copyCodes">Copy codes</button>
+          <button class="small" id="copyMsg">Copy message for creator</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- codes list -->
+    <section id="tab-list" class="hidden">
+      <div class="card">
+        <div class="row" style="margin-bottom:10px">
+          <h2 style="flex:1;margin:0">Codes</h2>
+          <select id="codeFilter" style="width:auto">
+            <option value="all">All</option><option value="unused">Unused</option><option value="used">Used</option>
+            <option value="expired">Expired / cancelled</option>
+          </select>
+          <button class="small" id="reloadCodes">Reload</button>
+        </div>
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th>Code</th><th>Reward</th><th class="hide-sm">Note</th><th>Status</th><th></th></tr></thead>
+          <tbody id="codeRows"></tbody>
+        </table></div>
+        <p class="muted" id="codeInfo"></p>
+      </div>
+    </section>
+
+    <!-- posts -->
+    <section id="tab-posts" class="hidden">
+      <div class="card">
+        <div class="row" style="margin-bottom:6px">
+          <h2 style="flex:1;margin:0">Player videos</h2>
+          <select id="postFilter" style="width:auto">
+            <option value="pending">Waiting</option><option value="approved">Approved</option><option value="rejected">Rejected</option>
+          </select>
+          <button class="small" id="reloadPosts">Reload</button>
+        </div>
+        <p class="muted">Open the video, check: it is about Squish It!, the caption has #squishit and the player's ID, and the follower count. Then pick a reward and approve. Each player can be paid only once.</p>
+        <div id="postList"></div>
+      </div>
+    </section>
+  </div>
+</main>
+<div class="toast hidden" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, collection, query, where, orderBy, limit, getDocs, writeBatch, updateDoc,
+  serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// Web app "Squish Admin" of the Firebase project "squish-it-5e502". Public by design:
+// the Firestore rules (Firebase/firestore.rules: isAdmin) are what protect the data.
+const firebaseConfig = {
+  apiKey: "AIzaSyB4gai7u7jmbKMFOrA31zA92xy4NzabjlU",
+  authDomain: "squish-it-5e502.firebaseapp.com",
+  projectId: "squish-it-5e502",
+  storageBucket: "squish-it-5e502.firebasestorage.app",
+  messagingSenderId: "514436830885",
+  appId: "1:514436830885:web:53cc4a649efbc3ee785f4c",
+  measurementId: "G-PQW66WVYX3"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const $ = id => document.getElementById(id);
+const ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";   // no 0/O, 1/I/L (easy to mix up)
+const FIELDS = ["coins", "undo", "stirrer", "hand", "slime"];
+const NAMES = { coins: "coins", undo: "Undo", stirrer: "Stirrer", hand: "Grabby Hand", slime: "Slime" };
+const PLAY = "https://play.google.com/store/apps/details?id=com.novra.squishit";
+// Post & Earn rewards by follower count (edit freely; the game promises "up to 5,000 coins")
+const TIERS = [
+  { name: "Under 1k", r: [300, 1, 0, 0, 0] },
+  { name: "1k - 10k", r: [1000, 1, 1, 1, 1] },
+  { name: "10k - 100k", r: [2500, 2, 2, 2, 2] },
+  { name: "100k - 1M", r: [4000, 3, 3, 3, 3] },
+  { name: "1M+", r: [5000, 5, 5, 5, 5] },
+];
+const REASONS = [
+  "Your ID or #squishit is not in the caption. Add it and send again.",
+  "The video is not about Squish It!.",
+  "The link does not open. Send the right video link.",
+  "This video was already used by another player.",
+];
+
+let lastMade = [];
+
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.add("hidden"), 2200);
+}
+function show(id, on) { $(id).classList.toggle("hidden", !on); }
+function copy(text, what) { navigator.clipboard.writeText(text).then(() => toast(what + " copied"), () => toast("Copy failed")); }
+function nice(code) { return code.slice(0, 4) + "-" + code.slice(4, 8) + "-" + code.slice(8); }
+function num(id) { const v = parseInt($(id).value, 10); return isFinite(v) && v > 0 ? Math.min(v, 2000000000) : 0; }
+function rewardText(d) {
+  const parts = FIELDS.filter(f => (d[f] || 0) > 0).map(f => Number(d[f]).toLocaleString() + " " + NAMES[f]);
+  return parts.length ? parts.join(" + ") : "nothing";
+}
+function when(ts) { return ts && ts.toDate ? ts.toDate().toLocaleString() : ""; }
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function newCode() {
+  const bytes = new Uint8Array(12); crypto.getRandomValues(bytes);
+  let s = ""; for (const b of bytes) s += ABC[b % ABC.length]; return s;
+}
+
+// ------------------------------------------------------------------ sign in
+$("inBtn").onclick = async () => {
+  const p = new GoogleAuthProvider();
+  try { await signInWithPopup(auth, p); }
+  catch (e) {
+    if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") signInWithRedirect(auth, p);
+    else toast("Sign-in failed: " + (e.code || e.message));
+  }
+};
+$("outBtn").onclick = () => signOut(auth);
+$("copyUid").onclick = () => copy($("myUid").textContent, "ID");
+
+onAuthStateChanged(auth, async user => {
+  show("signin", !user); show("outBtn", !!user); show("app", false); show("notAdmin", false);
+  $("who").textContent = user ? (user.email || "") : "";
+  if (!user) return;
+  let admin = false;
+  try { admin = (await getDoc(doc(db, "admins", user.uid))).exists(); } catch (e) { admin = false; }
+  if (!admin) { $("myUid").textContent = user.uid; show("notAdmin", true); return; }
+  show("app", true);
+  loadPosts(true);
+});
+
+// ------------------------------------------------------------------ tabs
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x === b));
+  ["make", "list", "posts"].forEach(t => show("tab-" + t, t === b.dataset.tab));
+  if (b.dataset.tab === "list") loadCodes();
+  if (b.dataset.tab === "posts") loadPosts();
+});
+
+// ------------------------------------------------------------------ make codes
+document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => {
+  b.dataset.preset.split(",").forEach((v, i) => $(FIELDS[i]).value = v);
+});
+
+$("makeBtn").onclick = async () => {
+  const reward = {}; FIELDS.forEach(f => reward[f] = num(f));
+  if (!FIELDS.some(f => reward[f] > 0)) { toast("Put at least one reward"); return; }
+  const count = Math.max(1, Math.min(200, num("count") || 1));
+  const days = Math.max(1, Math.min(365, num("days") || 30));
+  const note = $("note").value.trim().slice(0, 120);
+  $("makeBtn").disabled = true; $("makeInfo").textContent = "Saving...";
+  const expires = Timestamp.fromMillis(Date.now() + days * 86400000);
+  const batch = writeBatch(db); const codes = [];
+  for (let i = 0; i < count; i++) {
+    const c = newCode(); codes.push(c);
+    batch.set(doc(db, "codes", c), { ...reward, note, created: serverTimestamp(), expires, used: false, usedBy: "", usedName: "", usedAt: null, cancelled: false });
+  }
+  try {
+    await batch.commit();
+    lastMade = codes.map(nice);
+    $("madeWhat").textContent = count + " code(s): " + rewardText(reward) + " each, valid " + days + " days, one player each." + (note ? " Note: " + note : "");
+    $("madeCodes").textContent = lastMade.join("\n");
+    show("madeCard", true);
+    $("makeInfo").textContent = "Done!";
+  } catch (e) { $("makeInfo").textContent = "Failed: " + (e.code || e.message); }
+  $("makeBtn").disabled = false;
+};
+$("copyCodes").onclick = () => copy(lastMade.join("\n"), "Codes");
+$("copyMsg").onclick = () => {
+  const what = $("madeWhat").textContent.split(" each")[0].replace(/^\d+ code\(s\): /, "");
+  copy("Here is your Squish It! gift code: " + lastMade[0] + "\nIt gives " + what +
+    ". Open the game > Settings > Gift Code and type it. It works once.\nGet the game: " + PLAY, "Message");
+};
+
+// ------------------------------------------------------------------ codes list
+$("reloadCodes").onclick = loadCodes;
+$("codeFilter").onchange = loadCodes;
+async function loadCodes() {
+  const body = $("codeRows"); body.textContent = ""; $("codeInfo").textContent = "Loading...";
+  try {
+    const snap = await getDocs(query(collection(db, "codes"), orderBy("created", "desc"), limit(300)));
+    const now = Date.now(), f = $("codeFilter").value; let n = 0;
+    snap.forEach(s => {
+      const d = s.data();
+      const expired = d.expires && d.expires.toMillis() < now;
+      const state = d.cancelled ? "cancelled" : d.used ? "used" : expired ? "expired" : "unused";
+      if (f === "unused" && state !== "unused") return;
+      if (f === "used" && state !== "used") return;
+      if (f === "expired" && state !== "expired" && state !== "cancelled") return;
+      n++;
+      const tr = el("tr");
+      const c = el("td", "mono", nice(s.id)); tr.appendChild(c);
+      tr.appendChild(el("td", null, rewardText(d)));
+      tr.appendChild(el("td", "hide-sm muted", d.note || ""));
+      const st = el("td"); st.appendChild(el("span", "tag t-" + state, state));
+      if (state === "used") st.appendChild(el("div", "muted", (d.usedName || "player") + " Â· " + when(d.usedAt)));
+      if (state === "unused" && d.expires) st.appendChild(el("div", "muted", "until " + d.expires.toDate().toLocaleDateString()));
+      tr.appendChild(st);
+      const act = el("td"); const row = el("div", "row");
+      const cp = el("button", "small", "Copy"); cp.onclick = () => copy(nice(s.id), "Code"); row.appendChild(cp);
+      if (state === "unused") {
+        const x = el("button", "small bad", "Cancel");
+        x.onclick = async () => {
+          if (!confirm("Cancel " + nice(s.id) + "? It will stop working.")) return;
+          try { await updateDoc(doc(db, "codes", s.id), { cancelled: true }); toast("Cancelled"); loadCodes(); }
+          catch (e) { toast("Failed: " + (e.code || e.message)); }
+        };
+        row.appendChild(x);
+      }
+      act.appendChild(row); tr.appendChild(act); body.appendChild(tr);
+    });
+    $("codeInfo").textContent = n ? n + " code(s)" : "No codes here yet.";
+  } catch (e) { $("codeInfo").textContent = "Failed: " + (e.code || e.message); }
+}
+
+// ------------------------------------------------------------------ player videos
+$("reloadPosts").onclick = () => loadPosts();
+$("postFilter").onchange = () => loadPosts();
+function cleanLink(l) { return (l || "").toLowerCase().replace(/^https?:\/\/(www\.|m\.|vm\.|vt\.)?/, "").replace(/[?#].*$/, "").replace(/\/+$/, ""); }
+
+async function loadPosts(countOnly) {
+  const list = $("postList");
+  if (!countOnly) { list.textContent = ""; list.appendChild(el("p", "muted", "Loading...")); }
+  try {
+    const status = countOnly ? "pending" : $("postFilter").value;
+    const snap = await getDocs(query(collection(db, "posts"), where("status", "==", status), limit(300)));
+    if (status === "pending") $("pendingCount").textContent = snap.size ? "(" + snap.size + ")" : "";
+    if (countOnly) return;
+    // all links already used by approved posts: a link sent again by another account is flagged
+    const approved = await getDocs(query(collection(db, "posts"), where("status", "==", "approved"), limit(1000)));
+    const usedLinks = new Map();
+    approved.forEach(s => usedLinks.set(cleanLink(s.data().link), s.id));
+    const rows = []; snap.forEach(s => rows.push(s));
+    rows.sort((a, b) => ((b.data().t && b.data().t.toMillis()) || 0) - ((a.data().t && a.data().t.toMillis()) || 0));
+    list.textContent = "";
+    if (!rows.length) { list.appendChild(el("p", "muted", "Nothing here.")); return; }
+    rows.forEach(s => list.appendChild(postCard(s.id, s.data(), usedLinks)));
+  } catch (e) { list.textContent = ""; list.appendChild(el("p", "warn", "Failed: " + (e.code || e.message))); }
+}
+
+function postCard(uid, d, usedLinks) {
+  const box = el("div", "post");
+  const top = el("div", "row");
+  top.appendChild(el("b", null, d.name || "Player"));
+  top.appendChild(el("span", "tag t-" + d.status, d.status));
+  top.appendChild(el("span", "muted", (d.platform || "") + " Â· ID " + (d.pid || "?") + " Â· " + when(d.t)));
+  box.appendChild(top);
+  const p = el("p"); const link = String(d.link || "");
+  if (/^https:\/\//i.test(link)) { const a = el("a", null, link); a.href = link; a.target = "_blank"; a.rel = "noopener noreferrer"; p.appendChild(a); }
+  else p.textContent = link;
+  box.appendChild(p);
+  const other = usedLinks.get(cleanLink(link));
+  if (other && other !== uid) box.appendChild(el("p", "warn", "âš  This video was already paid to another player."));
+  box.appendChild(el("p", "muted", "Caption must have: #squishit and ID " + (d.pid || "?")));
+
+  if (d.status === "approved") {
+    box.appendChild(el("p", null, "Reward: " + rewardText(d) + (d.claimed ? " Â· collected " + when(d.claimedAt) : " Â· not collected yet")));
+    return box;
+  }
+  if (d.status === "rejected") box.appendChild(el("p", "muted", "Reason: " + (d.reason || "")));
+  if (d.status !== "pending") return box;
+
+  const tiers = el("div", "row presets"); tiers.appendChild(el("span", "muted", "Followers:"));
+  const g = el("div", "grid"); const inputs = {};
+  FIELDS.forEach(f => {
+    const w = el("div"); w.appendChild(el("label", null, NAMES[f] === "coins" ? "Coins" : NAMES[f]));
+    const i = el("input"); i.type = "number"; i.min = "0"; i.value = "0"; inputs[f] = i; w.appendChild(i); g.appendChild(w);
+  });
+  TIERS.forEach(t => {
+    const b = el("button", "small", t.name);
+    b.onclick = () => t.r.forEach((v, i) => inputs[FIELDS[i]].value = v);
+    tiers.appendChild(b);
+  });
+  box.appendChild(tiers); box.appendChild(g);
+
+  const acts = el("div", "row"); acts.style.marginTop = "10px";
+  const ok = el("button", "ok", "Approve");
+  ok.onclick = async () => {
+    const r = {}; FIELDS.forEach(f => { const v = parseInt(inputs[f].value, 10); r[f] = isFinite(v) && v > 0 ? Math.min(v, 2000000000) : 0; });
+    if (!FIELDS.some(f => r[f] > 0)) { toast("Pick a reward first"); return; }
+    if (!confirm("Approve " + (d.name || "this player") + " with " + rewardText(r) + "? This can't be undone.")) return;
+    ok.disabled = true;
+    try { await updateDoc(doc(db, "posts", uid), { ...r, status: "approved", decidedAt: serverTimestamp() }); toast("Approved"); loadPosts(); }
+    catch (e) { ok.disabled = false; toast("Failed: " + (e.code || e.message)); }
+  };
+  const why = el("select"); why.style.width = "auto";
+  REASONS.forEach(r => { const o = el("option", null, r); o.value = r; why.appendChild(o); });
+  const no = el("button", "bad", "Reject");
+  no.onclick = async () => {
+    no.disabled = true;
+    try { await updateDoc(doc(db, "posts", uid), { status: "rejected", reason: why.value, decidedAt: serverTimestamp() }); toast("Rejected"); loadPosts(); }
+    catch (e) { no.disabled = false; toast("Failed: " + (e.code || e.message)); }
+  };
+  acts.appendChild(ok); acts.appendChild(why); acts.appendChild(no);
+  box.appendChild(acts);
+  return box;
+}
+</script>
+</body>
+</html>
