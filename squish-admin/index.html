@@ -12,7 +12,7 @@
   }
   * { box-sizing: border-box; }
   html { background: var(--bg); min-height: 100%; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: linear-gradient(90deg, #6b3fc4, #e0559f); position: sticky; top: 0; z-index: 5; }
   header h1 { font-size: 18px; margin: 0; flex: 1; }
   header .who { font-size: 12px; color: #ffd9f0; }
@@ -54,7 +54,7 @@
 </head>
 <body>
 <header>
-  <h1>Squish It! Â· Admin</h1>
+  <h1>Squish It! · Admin</h1>
   <span class="who" id="who"></span>
   <button class="small hidden" id="outBtn">Sign out</button>
 </header>
@@ -70,7 +70,7 @@
   <!-- not an admin yet -->
   <div id="notAdmin" class="card hidden">
     <h2>This account is not an admin yet</h2>
-    <p class="muted">One time only: Firebase console â†’ Firestore Database â†’ Start collection <b>admins</b> â†’ Document ID = the ID below â†’ any field (e.g. <span class="mono">name: "owner"</span>) â†’ Save. Then reload this page.</p>
+    <p class="muted">One time only: Firebase console → Firestore Database → Start collection <b>admins</b> → Document ID = the ID below → any field (e.g. <span class="mono">name: "owner"</span>) → Save. Then reload this page.</p>
     <div class="codes" id="myUid"></div>
     <p><button class="small" id="copyUid">Copy ID</button></p>
   </div>
@@ -310,7 +310,7 @@ async function loadCodes() {
       tr.appendChild(el("td", null, rewardText(d)));
       tr.appendChild(el("td", "hide-sm muted", d.note || ""));
       const st = el("td"); st.appendChild(el("span", "tag t-" + state, state));
-      if (state === "used") st.appendChild(el("div", "muted", (d.usedName || "player") + " Â· " + when(d.usedAt)));
+      if (state === "used") st.appendChild(el("div", "muted", (d.usedName || "player") + " · " + when(d.usedAt)));
       if (state === "unused" && d.expires) st.appendChild(el("div", "muted", "until " + d.expires.toDate().toLocaleDateString()));
       tr.appendChild(st);
       const act = el("td"); const row = el("div", "row");
@@ -360,18 +360,18 @@ function postCard(uid, d, usedLinks) {
   const top = el("div", "row");
   top.appendChild(el("b", null, d.name || "Player"));
   top.appendChild(el("span", "tag t-" + d.status, d.status));
-  top.appendChild(el("span", "muted", (d.platform || "") + " Â· ID " + (d.pid || "?") + " Â· " + when(d.t)));
+  top.appendChild(el("span", "muted", (d.platform || "") + " · ID " + (d.pid || "?") + " · " + when(d.t)));
   box.appendChild(top);
   const p = el("p"); const link = String(d.link || "");
   if (/^https:\/\//i.test(link)) { const a = el("a", null, link); a.href = link; a.target = "_blank"; a.rel = "noopener noreferrer"; p.appendChild(a); }
   else p.textContent = link;
   box.appendChild(p);
   const other = usedLinks.get(cleanLink(link));
-  if (other && other !== uid) box.appendChild(el("p", "warn", "âš  This video was already paid to another player."));
+  if (other && other !== uid) box.appendChild(el("p", "warn", "⚠ This video was already paid to another player."));
   box.appendChild(el("p", "muted", "Caption must have: #squishit and ID " + (d.pid || "?")));
 
   if (d.status === "approved") {
-    box.appendChild(el("p", null, "Reward: " + rewardText(d) + (d.claimed ? " Â· collected " + when(d.claimedAt) : " Â· not collected yet")));
+    box.appendChild(el("p", null, "Reward: " + rewardText(d) + (d.claimed ? " · collected " + when(d.claimedAt) : " · not collected yet")));
     return box;
   }
   if (d.status === "rejected") box.appendChild(el("p", "muted", "Reason: " + (d.reason || "")));
