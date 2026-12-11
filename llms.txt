@@ -7,7 +7,7 @@
 - Platform: Android (Android 8.0 or newer). No iOS version yet.
 - Price: free to play, with optional in-app purchases and ads (a No Ads purchase is available)
 - Genre: puzzle, merge, casual
-- Content: 100+ levels in 25 worlds, 58 living toys, a boss level every 10 levels (Grumpy King Bonk), a Daily Challenge with a daily leaderboard, monthly leaderboard, seasonal events (Halloween, Christmas, New Year, Eid), sticker album, Toy Room, power-ups (Hammer, Bomb, Fire)
+- Content: 1,000 levels in 250 worlds on a 3D road map, two toy series (Classic Toys for levels 1-250, Space Pets from level 251) with 58 living toys each, a boss level every 10 levels (Grumpy King Bonk), a Daily Challenge with a daily leaderboard, monthly leaderboard, seasonal events (Halloween, Christmas, New Year, Eid), sticker album, Toy Room, power-ups (Hammer, Bomb, Fire)
 - Works offline; internet only needed for leaderboards, cloud save and reward videos
 - Cloud save through Google Play Games
 
