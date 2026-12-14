@@ -1,6 +1,6 @@
 # NOVRA - Drop & Pop 3D
 # Google AdMob
-google.com, pub-8835474422242920, DIRECT, f08c47fec0942fa0
+google.com, pub-9466419222433545, DIRECT, f08c47fec0942fa0
 
 # Liftoff Monetize (Vungle)
 vungle.com, 6b0d36182fe43182791c6e0f, DIRECT, c107d686becd2d77
